@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SEVEN Tabuk · Soft Opening</title>
+<style>
+  /* ——— SEVEN Web Font ——— */
+  @font-face{ font-family:'SEVEN'; src:url('assets/fonts/SEVEN-Light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap; }
+  @font-face{ font-family:'SEVEN'; src:url('assets/fonts/SEVEN-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face{ font-family:'SEVEN'; src:url('assets/fonts/SEVEN-Medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
+  @font-face{ font-family:'SEVEN'; src:url('assets/fonts/SEVEN-Bold.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
+  @font-face{ font-family:'SEVEN'; src:url('assets/fonts/SEVEN-Black.woff2') format('woff2'); font-weight:900; font-style:normal; font-display:swap; }
+
+  :root{
+    --white: #ffffff;
+    --bg-blue: #BADEF4;
+    --light-blue:#458AC9;
+    --blue: #0057A4;
+    --dark-blue:#002F6C;
+    --cyan: #00ADC4;
+    --green: #04A357;
+    --magenta:#E5007A;
+    --orange: #F46300;
+    --yellow: #FABA00;
+
+    --ink: #ffffff;
+    --ink-dim: rgba(255,255,255,0.72);
+    --ink-mute: rgba(255,255,255,0.45);
+    --line: rgba(255,255,255,0.12);
+    --line-strong: rgba(255,255,255,0.22);
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{
+    margin:0; padding:0; background:#001a3d; color:var(--ink);
+    font-family:'SEVEN', system-ui, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    overflow:hidden;
+  }
+
+  .stage{ position: fixed; inset: 0; background:#001a3d; overflow:hidden; }
+  .canvas{
+    width:1920px; height:1080px;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform-origin: center center;
+    transform: translate(-50%, -50%);
+    background: var(--dark-blue);
+    overflow:hidden;
+    color: var(--white);
+  }
+
+  /* Background texture: subtle radial glows + hero image ghost */
+  .bg-hero{
+    position:absolute; inset:0;
+    background-image: url('assets/main-kv.jpg');
+    background-size: cover;
+    background-position: center 40%;
+    opacity: 1;
+    filter: saturate(1.1) contrast(1.05);
+  }
+  .bg-vignette{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 1200px 700px at 50% 45%, rgba(0,47,108,0.05), rgba(0,47,108,0.55) 70%),
+      linear-gradient(180deg, rgba(0,47,108,0.55) 0%, rgba(0,47,108,0.25) 35%, rgba(0,47,108,0.35) 60%, rgba(0,47,108,0.85) 100%);
+  }
+  .bg-glow{
+    position:absolute;
+    width: 900px; height: 900px;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    pointer-events:none;
+  }
+  .bg-glow.a{ background: #0057A4; top: -250px; left: -200px; }
+  .bg-glow.b{ background: #00ADC4; bottom: -300px; right: -250px; opacity: 0.25; }
+  .bg-glow.c{ background: #E5007A; top: 45%; left: 55%; width: 500px; height: 500px; opacity: 0.12; }
+
+  /* Grid of tiny dots */
+  .dots{
+    position:absolute; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 1100px 700px at 50% 50%, #000 30%, transparent 85%);
+    -webkit-mask-image: radial-gradient(ellipse 1100px 700px at 50% 50%, #000 30%, transparent 85%);
+    opacity: 0.6;
+  }
+
+  /* Outer frame */
+  .frame{
+    position:absolute; inset: 32px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display:grid;
+    grid-template-rows: 76px 1fr 48px;
+  }
+
+  /* Top bar */
+  .topbar{
+    display:grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items:center;
+    padding: 0 36px;
+    border-bottom: 1px solid var(--line);
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .topbar .left{ display:flex; align-items:center; gap:14px; }
+  .topbar .right{ display:flex; align-items:center; gap:26px; justify-content:flex-end; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--yellow); box-shadow: 0 0 0 5px rgba(250,186,0,0.18); animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* SEVEN wordmark */
+  .seven-brand{
+    display:flex; align-items:center; gap: 18px;
+    color: var(--white);
+  }
+  .seven-brand .seven{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: 0.01em;
+    color: var(--white);
+    display:flex; align-items:center;
+  }
+  .seven-brand .seven::before{
+    content:''; width: 26px; height: 2px; background: var(--white); margin-right: 12px;
+  }
+  .seven-brand .sep{ width:1px; height:24px; background: var(--line-strong); }
+  .seven-brand .prj{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  /* ——— BODY ——— */
+  .body{
+    position: relative;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 32px 56px;
+    gap: 28px;
+  }
+
+  /* Tabuk Logo (per PDF) */
+  .tabuk-logo{
+    display:flex; flex-direction:column; align-items:center;
+    margin-top: -8px;
+  }
+  .tabuk-logo .logo-img{
+    height: 150px; width: auto; display:block;
+    filter: brightness(0) invert(1) drop-shadow(0 4px 24px rgba(0,0,0,0.35));
+  }
+  .tabuk-logo .ar{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 54px;
+    color: var(--white);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    direction: rtl;
+  }
+  .tabuk-logo .en{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.62em;
+    color: var(--white);
+    padding-left: 0.62em; /* compensate trailing letter-spacing */
+    text-transform: uppercase;
+  }
+  .tabuk-logo .rule{
+    width: 220px; height: 1px; background: var(--line-strong);
+    margin: 6px 0;
+  }
+
+  /* Title block */
+  .title-block{
+    text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap: 14px;
+    max-width: 1400px;
+  }
+  .title-ar{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 104px;
+    line-height: 0.95;
+    letter-spacing: -0.015em;
+    color: var(--white);
+    direction: rtl;
+    margin: 0;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.25);
+  }
+  .title-en{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 300;
+    font-style: italic;
+    font-size: 30px;
+    color: var(--bg-blue);
+    letter-spacing: 0.04em;
+    margin: 0;
+  }
+
+  /* Countdown */
+  .countdown-wrap{
+    position: relative;
+    width: 1240px;
+    padding: 48px 56px 40px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .countdown-wrap::before{
+    content:''; position:absolute; left: 50%; top: -1px; transform: translateX(-50%);
+    width: 280px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+    opacity: 0.7;
+  }
+
+  .cd-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 26px;
+  }
+  .cd-head .left, .cd-head .right-stat{ display:flex; align-items:center; gap: 14px; }
+  .cd-head .icon{
+    width: 52px; height: 52px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    display:grid; place-items:center;
+    padding: 9px;
+  }
+  .cd-head .icon img{
+    width: 100%; height: 100%; object-fit: contain;
+    filter: brightness(0) invert(1); /* icons are dark blue → white */
+  }
+  .cd-head .lbl{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 700;
+    font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
+    color: var(--ink-mute);
+    display:block;
+  }
+  .cd-head .tgt{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    color: var(--white);
+    letter-spacing: -0.005em;
+    display:block;
+    margin-top: 2px;
+  }
+  .cd-head .right-stat{ text-align:right; flex-direction: row-reverse; }
+  .cd-head .right-stat .v{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 22px; color: var(--yellow); letter-spacing: -0.005em;
+    display:block;
+  }
+  .cd-head .right-stat .k{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-mute);
+    display:block;
+    margin-top: 2px;
+  }
+
+  .cd-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .cd-cell{
+    position: relative;
+    display:flex; flex-direction:column; align-items:center;
+    padding: 26px 8px 22px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .cd-cell::before{
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent 40%);
+    pointer-events:none;
+  }
+  .cd-cell .num{
+    font-family:'SEVEN', sans-serif;
+    font-weight: 900;
+    font-size: 150px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    display:flex;
+    height: 150px;
+  }
+  .cd-cell .num span{
+    display:inline-block;
+    min-width: 0.58em;
+    text-align:center;
+  }
+  .cd-cell .lbl{
+    margin-top: 14px;
+    font-family:'SEVEN', sans-serif;
+    font-weight: 700;
+    font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .cd-cell .tick{
+    position:absolute; top: 10px; right: 14px;
+    font-family:'SEVEN', sans-serif;
+    font-weight: 700;
+    font-size: 10px; letter-spacing: 0.16em;
+    color: var(--ink-mute);
+  }
+
+  .cd-foot{
+    margin-top: 28px;
+    display:grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items:center;
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .cd-foot .prog{
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 999px;
+    position:relative;
+    overflow:hidden;
+  }
+  .cd-foot .prog > i{
+    position:absolute; left:0; top:0; bottom:0;
+    background: linear-gradient(90deg, var(--yellow), #FFD96B);
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(250,186,0,0.4);
+  }
+  .cd-foot .p{ font-weight: 900; font-size: 14px; letter-spacing: 0.06em; color: var(--white); }
+
+  /* Bottom strip */
+  .botstrip{
+    display:grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 24px;
+    align-items:center;
+    padding: 0 36px;
+    border-top: 1px solid var(--line);
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .ticker-wrap{ overflow:hidden; }
+  .ticker{
+    display:flex; gap: 42px;
+    animation: tickmove 45s linear infinite;
+    white-space: nowrap;
+  }
+  .ticker span{ display:flex; align-items:center; gap: 12px; color: var(--ink-dim); }
+  .ticker span::before{ content:''; width: 6px; height:6px; border-radius:50%; background: var(--yellow); flex: 0 0 auto; opacity: 0.8; }
+  @keyframes tickmove{ from{ transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .bot-title{
+    position: relative;
+    display:flex; align-items:center; justify-content:center; gap: 18px;
+    font-family:'SEVEN', sans-serif;
+    color: var(--white);
+    padding: 6px 24px 10px;
+  }
+  .bot-title::after{
+    content:'';
+    position:absolute; left: 50%; bottom: 0;
+    width: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+    transform: translateX(-50%);
+    animation: botline 3.4s ease-in-out infinite;
+  }
+  @keyframes botline{
+    0%   { width: 0;   opacity: 0; }
+    40%  { width: 100%; opacity: 1; }
+    70%  { width: 100%; opacity: 1; }
+    100% { width: 0;   opacity: 0; }
+  }
+  .bot-title .bot-ar{
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0;
+    direction: rtl;
+    text-transform: none;
+  }
+  .bot-title .bot-sep{
+    width: 4px; height: 4px; border-radius: 50%; background: var(--yellow); opacity: 0.85;
+  }
+  .bot-title .bot-en{
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+  }
+
+  /* Tweaks */
+  .tweak-panel{
+    position: fixed;
+    right: 20px; bottom: 20px;
+    width: 296px;
+    background: rgba(0,47,108,0.96);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    padding: 18px 20px;
+    color: var(--white);
+    font-family:'SEVEN', sans-serif;
+    font-size: 12px;
+    z-index: 1000;
+    display:none;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .tweak-panel.on{ display:block; }
+  .tweak-panel h4{ margin: 0 0 14px; font-size: 11px; letter-spacing: 0.22em; text-transform:uppercase; color: var(--yellow); font-weight: 900; }
+  .tweak-row{ display:flex; justify-content:space-between; align-items:center; padding: 9px 0; border-top: 1px solid rgba(255,255,255,0.12); gap: 10px; }
+  .tweak-row:first-of-type{ border-top:none; }
+  .tweak-row label{ color: rgba(255,255,255,0.7); font-weight: 500; }
+  .tweak-row input[type="date"], .tweak-row input[type="text"]{
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: var(--white);
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-family:'SEVEN', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    color-scheme: dark;
+  }
+  .tweak-row .seg{ display:flex; gap:4px; flex-wrap:wrap; }
+  .tweak-row .seg button{
+    background: transparent; border:1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.72);
+    padding: 4px 9px; font-size: 10px; cursor:pointer; border-radius:999px;
+    font-family:'SEVEN', sans-serif; font-weight: 700; letter-spacing: 0.08em; text-transform:uppercase;
+  }
+  .tweak-row .seg button.on{ background: var(--yellow); color: var(--dark-blue); border-color: var(--yellow); }
+
+  /* Accent swap */
+  [data-accent="yellow"]{ --accent: var(--yellow); }
+  [data-accent="cyan"]{ --accent: var(--cyan); }
+  [data-accent="magenta"]{ --accent: var(--magenta); }
+  [data-accent="green"]{ --accent: var(--green); }
+  [data-accent="orange"]{ --accent: var(--orange); }
+  [data-accent="yellow"] .cd-foot .prog > i{ background: linear-gradient(90deg, var(--yellow), #FFD96B); }
+  [data-accent="cyan"] .cd-foot .prog > i{ background: linear-gradient(90deg, var(--cyan), #7FE2EE); box-shadow: 0 0 12px rgba(0,173,196,0.4); }
+  [data-accent="magenta"] .cd-foot .prog > i{ background: linear-gradient(90deg, var(--magenta), #FF66B0); box-shadow: 0 0 12px rgba(229,0,122,0.4); }
+  [data-accent="green"] .cd-foot .prog > i{ background: linear-gradient(90deg, var(--green), #46D18B); box-shadow: 0 0 12px rgba(4,163,87,0.4); }
+  [data-accent="orange"] .cd-foot .prog > i{ background: linear-gradient(90deg, var(--orange), #FFA050); box-shadow: 0 0 12px rgba(244,99,0,0.4); }
+  [data-accent="yellow"] .cd-head .right-stat .v{ color: var(--yellow); }
+  [data-accent="cyan"] .cd-head .right-stat .v{ color: var(--cyan); }
+  [data-accent="magenta"] .cd-head .right-stat .v{ color: var(--magenta); }
+  [data-accent="green"] .cd-head .right-stat .v{ color: #46D18B; }
+  [data-accent="orange"] .cd-head .right-stat .v{ color: var(--orange); }
+  [data-accent="yellow"] .dot{ background: var(--yellow); box-shadow: 0 0 0 5px rgba(250,186,0,0.18); }
+  [data-accent="cyan"] .dot{ background: var(--cyan); box-shadow: 0 0 0 5px rgba(0,173,196,0.2); }
+  [data-accent="magenta"] .dot{ background: var(--magenta); box-shadow: 0 0 0 5px rgba(229,0,122,0.2); }
+  [data-accent="green"] .dot{ background: var(--green); box-shadow: 0 0 0 5px rgba(4,163,87,0.2); }
+  [data-accent="orange"] .dot{ background: var(--orange); box-shadow: 0 0 0 5px rgba(244,99,0,0.2); }
+
+  [data-bg="hero"] .bg-hero{ display:block; }
+  [data-bg="plain"] .bg-hero{ display:none; }
+
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="canvas" id="canvas" data-accent="yellow" data-bg="hero">
+
+    <div class="bg-hero"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-glow a"></div>
+    <div class="bg-glow b"></div>
+    <div class="bg-glow c"></div>
+    <div class="dots"></div>
+
+    <div class="frame">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="left">
+          <span class="dot"></span>
+          <span>Live · Pre-opening Control</span>
+        </div>
+        <div class="seven-brand" style="display:none">
+        </div>
+        <div class="right">
+          <span id="today-stamp" style="font-size: 16px">—</span>
+        </div>
+      </header>
+
+      <!-- BODY -->
+      <main class="body">
+
+        <!-- SEVEN Tabuk Logo -->
+        <div class="tabuk-logo">
+          <img src="assets/seven-tabuk-logo.png" alt="SEVEN Tabuk" class="logo-img" style="width: 450px; height: auto" />
+        </div>
+
+        <!-- Title -->
+        <div class="title-block">
+          <h1 class="title-ar" style="font-weight: 600; font-size: 85px; color: #f7941d">الافتتاح الرسمي | Public Opening</h1>
+          <p class="title-en" style="font-size: 100px; font-weight: 600; color: rgb(255, 255, 255); display:none"></p>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown-wrap">
+          <div class="cd-head">
+            <div class="left">
+              <div class="icon"><img src="assets/icons/time-waiting.png" alt=""></div>
+              <div>
+                <span class="lbl" style="font-size: 20px; font-weight: 900">Today → Launch</span>
+                <span class="tgt" style="color: rgb(244, 98, 0)"></span>
+              </div>
+            </div>
+            <div class="right-stat">
+              <div>
+                <span class="v" id="target-pretty">01 MAY 2026</span>
+                <span class="k">Soft Opening Target</span>
+              </div>
+              <div class="icon"><img src="assets/icons/confirmed-date.png" alt=""></div>
+            </div>
+          </div>
+
+          <div class="cd-grid">
+            <div class="cd-cell">
+              <span class="tick">01</span>
+              <div class="num"><span id="d1">0</span><span id="d2">0</span></div>
+              <div class="lbl">Days</div>
+            </div>
+            <div class="cd-cell">
+              <span class="tick">02</span>
+              <div class="num"><span id="h1">0</span><span id="h2">0</span></div>
+              <div class="lbl">Hours</div>
+            </div>
+            <div class="cd-cell">
+              <span class="tick">03</span>
+              <div class="num"><span id="m1">0</span><span id="m2">0</span></div>
+              <div class="lbl">Minutes</div>
+            </div>
+            <div class="cd-cell">
+              <span class="tick">04</span>
+              <div class="num"><span id="s1">0</span><span id="s2">0</span></div>
+              <div class="lbl">Seconds</div>
+            </div>
+          </div>
+
+          <div class="cd-foot" style="display:none">
+            <span>Elapsed · 90-day window</span>
+            <span class="prog"><i id="prog-bar" style="width:0%"></i></span>
+            <span class="p" id="prog-pct">0%</span>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- BOTTOM STRIP -->
+      <footer class="botstrip">
+        <div></div>
+        <div class="bot-title">
+        </div>
+        <div id="now-stamp">—</div>
+      </footer>
+
+    </div>
+  </div>
+</div>
+
+<!-- Tweaks -->
+<div class="tweak-panel" id="tweaks">
+  <h4>Tweaks</h4>
+  <div class="tweak-row">
+    <label>Target date</label>
+    <input type="date" id="t-date" />
+  </div>
+  <div class="tweak-row" style="flex-direction:column; align-items:flex-start;">
+    <label style="margin-bottom:8px">Accent</label>
+    <div class="seg" id="t-accent">
+      <button data-v="yellow" class="on">Yellow</button>
+      <button data-v="cyan">Cyan</button>
+      <button data-v="magenta">Magenta</button>
+      <button data-v="green">Green</button>
+      <button data-v="orange">Orange</button>
+    </div>
+  </div>
+  <div class="tweak-row">
+    <label>Background KV</label>
+    <div class="seg" id="t-bg">
+      <button data-v="hero" class="on">Hero</button>
+      <button data-v="plain">Plain</button>
+    </div>
+  </div>
+  <div class="tweak-row">
+    <label>EN Subtitle</label>
+    <input type="text" id="t-sub" style="width:160px" />
+  </div>
+</div>
+
+<script>
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "targetDate": "2026-05-27",
+    "accent": "orange",
+    "bg": "hero",
+    "subtitle": "Soft Opening"
+  }/*EDITMODE-END*/;
+
+  let state = { ...TWEAK_DEFAULTS };
+
+  function scale(){
+    const c = document.getElementById('canvas');
+    const w = window.innerWidth, h = window.innerHeight;
+    const s = Math.min(w/1920, h/1080);
+    c.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  window.addEventListener('resize', scale); scale();
+
+  function pad(n){ n = Math.max(0, n|0); return n<10 ? '0'+n : ''+n; }
+
+  function updateCD(){
+    const now = new Date();
+    const target = new Date(state.targetDate+'T00:00:00');
+    let diff = Math.max(0, target - now);
+    const d = Math.floor(diff / 86400000); diff -= d*86400000;
+    const h = Math.floor(diff / 3600000);  diff -= h*3600000;
+    const m = Math.floor(diff / 60000);    diff -= m*60000;
+    const s = Math.floor(diff / 1000);
+
+    const setDigit = (id, ch)=>{
+      const el = document.getElementById(id);
+      if(el && el.textContent !== ch) el.textContent = ch;
+    };
+    const dd = pad(d), hh = pad(h), mm = pad(m), ss = pad(s);
+    setDigit('d1', dd[0]); setDigit('d2', dd[1]);
+    setDigit('h1', hh[0]); setDigit('h2', hh[1]);
+    setDigit('m1', mm[0]); setDigit('m2', mm[1]);
+    setDigit('s1', ss[0]); setDigit('s2', ss[1]);
+
+    const projectStart = target.getTime() - 90*86400000;
+    const totalSpan = target.getTime() - projectStart;
+    const elapsed = Math.min(totalSpan, Math.max(0, now.getTime() - projectStart));
+    const pct = Math.round((elapsed/totalSpan)*100);
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '%';
+
+    const opts = { weekday:'short', day:'2-digit', month:'short', year:'numeric' };
+    document.getElementById('today-stamp').textContent = 'Today · ' + now.toLocaleDateString('en-GB', opts).toUpperCase();
+    document.getElementById('now-stamp').textContent = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + ' · AST';
+
+    const tgt = new Date(state.targetDate+'T00:00:00');
+    document.getElementById('target-pretty').textContent = tgt.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}).toUpperCase();
+  }
+
+  function apply(){
+    const c = document.getElementById('canvas');
+    c.setAttribute('data-accent', state.accent);
+    c.setAttribute('data-bg', state.bg);
+    document.querySelector('.title-en').textContent = '“' + (state.subtitle||'') + '”';
+    const dateEl = document.getElementById('t-date'); if(dateEl) dateEl.value = state.targetDate;
+    const subEl = document.getElementById('t-sub'); if(subEl) subEl.value = state.subtitle;
+    document.querySelectorAll('#t-accent button').forEach(b=>b.classList.toggle('on', b.dataset.v===state.accent));
+    document.querySelectorAll('#t-bg button').forEach(b=>b.classList.toggle('on', b.dataset.v===state.bg));
+    updateCD();
+  }
+
+  const panel = document.getElementById('tweaks');
+  window.addEventListener('message', (e)=>{
+    const d = e.data; if(!d || !d.type) return;
+    if(d.type === '__activate_edit_mode') panel.classList.add('on');
+    if(d.type === '__deactivate_edit_mode') panel.classList.remove('on');
+  });
+  function post(edits){ try{ window.parent.postMessage({type:'__edit_mode_set_keys', edits}, '*'); }catch(e){} }
+  window.parent.postMessage({type:'__edit_mode_available'}, '*');
+
+  document.getElementById('t-date').addEventListener('change', e=>{ state.targetDate = e.target.value; post({targetDate: state.targetDate}); apply(); });
+  document.getElementById('t-sub').addEventListener('input', e=>{ state.subtitle = e.target.value; post({subtitle: state.subtitle}); apply(); });
+  document.querySelectorAll('#t-accent button').forEach(b=>b.addEventListener('click', ()=>{ state.accent = b.dataset.v; post({accent: state.accent}); apply(); }));
+  document.querySelectorAll('#t-bg button').forEach(b=>b.addEventListener('click', ()=>{ state.bg = b.dataset.v; post({bg: state.bg}); apply(); }));
+
+  apply();
+  setInterval(updateCD, 1000);
+</script>
+</body>
+</html>
